@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cordes & Progrès - Guitare Classique</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons (via CDN SVG/JS léger) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        coral: {
+                            50: '#fff5f2',
+                            100: '#ffe8e1',
+                            500: '#ff6b4a',
+                            600: '#e85332',
+                        },
+                        ocean: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        },
+                        mint: {
+                            50: '#ecfdf5',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #faf9f6;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Animations fluides */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Aiguille accordeur */
+        #tuner-needle {
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: bottom center;
+        }
+        /* Vibration de corde */
+        @keyframes stringVibrate {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); }
+        }
+        .vibrating {
+            animation: stringVibrate 0.3s ease-in-out;
+        }
+        /* Masquer scrollbar sur les zones horizontales */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- En-tête de navigation -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-coral-500 to-orange-400 flex items-center justify-center text-white shadow-md shadow-coral-500/20">
+                    <i data-lucide="music" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg leading-none tracking-tight text-slate-900">Cordes & Progrès</h1>
+                    <p class="text-[11px] font-semibold text-coral-500 uppercase tracking-wider mt-0.5">Guitare Classique</p>
+                </div>
+            </div>
+
+            <!-- Navigation Desktop -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-2xl">
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm">
+                    <i data-lucide="compass" class="w-4 h-4"></i> Parcours
+                </button>
+                <button onclick="switchTab('tuner')" id="nav-tuner" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="sliders" class="w-4 h-4"></i> Accordeur
+                </button>
+                <button onclick="switchTab('chords')" id="nav-chords" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i> Accords
+                </button>
+                <button onclick="switchTab('play')" id="nav-play" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i> Morceaux
+                </button>
+            </nav>
+
+            <!-- Streak / Badge rapide -->
+            <div class="flex items-center gap-2">
+                <div id="save-indicator" class="hidden sm:flex items-center gap-1.5 bg-mint-50 border border-mint-200/80 text-mint-700 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition-opacity">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    <span>Sauvegardé</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 text-amber-700 px-3 py-1.5 rounded-full text-xs font-bold">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-500 text-amber-500"></i>
+                    <span id="header-streak">3 j</span>
+                </div>
+                <button onclick="switchTab('tuner')" class="md:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200" title="Accordeur">
+                    <i data-lucide="sliders" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 pb-24 md:pb-10">
+
+        <!-- ========================================== -->
+        <!-- ONGLET 1 : TABLEAU DE BORD / PARCOURS       -->
+        <!-- ========================================== -->
+        <section id="tab-home" class="tab-content fade-in space-y-6">
+            <!-- Bannière de bienvenue -->
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute -right-12 -top-12 w-56 h-56 bg-coral-500/20 rounded-full blur-3xl"></div>
+                <div class="absolute right-20 -bottom-16 w-48 h-48 bg-ocean-500/20 rounded-full blur-3xl"></div>
+                
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-coral-100 text-xs font-semibold backdrop-blur-sm">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-coral-500"></i> Niveau Débutant • Classique
+                        </span>
+                        <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">Bonjour ! Prêt pour ta session de guitare ?</h2>
+                        <p class="text-slate-300 text-sm md:text-base">Prends ta guitare classique, vérifie ton accordage en 30 secondes, puis continue ton parcours étape par étape.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('tuner')" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold text-sm flex items-center gap-2 transition-all">
+                            <i data-lucide="sliders" class="w-4 h-4 text-mint-500"></i> Accorder ma guitare
+                        </button>
+                        <button onclick="switchTab('play')" class="px-5 py-3 rounded-2xl bg-coral-500 hover:bg-coral-600 shadow-lg shadow-coral-500/30 font-semibold text-sm flex items-center gap-2 transition-all">
+                            <i data-lucide="play" class="w-4 h-4 fill-white"></i> Jouer un morceau
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistiques & Progression -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-mint-50 text-mint-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="trophy" class="w-6 h-6"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Progression globale</p>
+                        <div class="flex items-baseline justify-between mt-0.5">
+                            <span id="progress-percent" class="text-2xl font-extrabold text-slate-900">25%</span>
+                            <span id="progress-label" class="text-xs font-medium text-slate-500">1 / 4 étapes</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-mint-500 rounded-full transition-all duration-500" style="width: 25%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="flame" class="w-6 h-6 fill-amber-500"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Série en cours</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-0.5">3 jours</p>
+                        <p class="text-xs text-slate-500">Continue demain pour le badge 5j !</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-ocean-50 text-ocean-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Badges obtenus</p>
+                        <div class="flex items-center gap-1.5 mt-1.5">
+                            <span class="px-2 py-0.5 rounded-lg bg-mint-50 text-mint-700 text-xs font-bold border border-mint-200">Bien accordé</span>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold">1er Accord</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parcours Visuel Étape par Étape -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="map" class="w-5 h-5 text-coral-500"></i> Ton Parcours Classique
+                    </h3>
+                    <span class="text-xs font-semibold text-slate-500">Clique sur une étape pour la valider ou l'ouvrir</span>
+                </div>
+
+                <div id="learning-path" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Généré dynamiquement par JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 2 : ACCORDEUR CHROMATIQUE            -->
+        <!-- ========================================== -->
+        <section id="tab-tuner" class="tab-content hidden fade-in space-y-6">
+            <div class="text-center max-w-xl mx-auto">
+                <h2 class="text-2xl font-extrabold text-slate-900">Accordeur Guitare Classique</h2>
+                <p class="text-slate-500 text-sm mt-1">Accordage standard : <strong>Mi (E2) - La (A2) - Ré (D3) - Sol (G3) - Si (B3) - Mi (E4)</strong></p>
+            </div>
+
+            <!-- Sélecteur de Mode -->
+            <div class="flex justify-center">
+                <div class="inline-flex bg-slate-200/70 p-1 rounded-2xl">
+                    <button id="tuner-mode-mic" onclick="setTunerMode('mic')" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-2">
+                        <i data-lucide="mic" class="w-4 h-4 text-coral-500"></i> Mode Microphone
+                    </button>
+                    <button id="tuner-mode-ref" onclick="setTunerMode('ref')" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i> Mode Référence (À l'oreille)
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Panneau Aiguille / Détection Micro -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 md:p-8 border border-slate-200 shadow-sm flex flex-col items-center">
+                    <!-- Statut Micro -->
+                    <div id="mic-controls" class="w-full flex flex-col items-center mb-6">
+                        <button id="btn-toggle-mic" onclick="toggleMicrophone()" class="px-6 py-3 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-bold shadow-lg shadow-coral-500/25 flex items-center gap-2 transition-all">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                            <span id="btn-mic-text">Activer le microphone</span>
+                        </button>
+                        <p id="mic-status" class="text-xs text-slate-500 mt-2">Appuie pour écouter ta guitare en temps réel.</p>
+                        <div id="mic-error" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium text-center max-w-md"></div>
+                    </div>
+
+                    <!-- Cadran visuel de l'accordeur -->
+                    <div class="relative w-72 h-40 overflow-hidden flex items-end justify-center mt-2">
+                        <!-- Arc de fond -->
+                        <svg viewBox="0 0 200 110" class="w-full h-full">
+                            <!-- Trop bas (gauche) -->
+                            <path d="M 20 100 A 80 80 0 0 1 78 24" fill="none" stroke="#fed7aa" stroke-width="14" stroke-linecap="round"/>
+                            <!-- Parfait (centre) -->
+                            <path d="M 85 22 A 80 80 0 0 1 115 22" fill="none" stroke="#10b981" stroke-width="16" stroke-linecap="round"/>
+                            <!-- Trop haut (droite) -->
+                            <path d="M 122 24 A 80 80 0 0 1 180 100" fill="none" stroke="#fecaca" stroke-width="14" stroke-linecap="round"/>
+                        </svg>
+                        <!-- Aiguille -->
+                        <div id="tuner-needle" class="absolute bottom-2 w-1.5 h-28 bg-slate-800 rounded-full shadow-md" style="transform: rotate(0deg);">
+                            <div class="w-3 h-3 rounded-full bg-coral-500 absolute -top-1 -left-[3px]"></div>
+                        </div>
+                        <div class="absolute bottom-0 w-5 h-5 rounded-full bg-slate-900 border-2 border-white"></div>
+                    </div>
+
+                    <!-- Labels Trop bas / Parfait / Trop haut -->
+                    <div class="w-64 flex justify-between text-xs font-bold mt-2">
+                        <span class="text-orange-500">♭ Trop bas</span>
+                        <span id="tuner-feedback" class="text-slate-400">En attente</span>
+                        <span class="text-red-500">Trop haut ♯</span>
+                    </div>
+
+                    <!-- Note détectée en grand -->
+                    <div class="mt-6 text-center">
+                        <div id="detected-note" class="text-6xl font-black text-slate-900 tracking-tight transition-colors">--</div>
+                        <div id="detected-note-fr" class="text-sm font-bold text-slate-500 mt-1">Joue une corde</div>
+                        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-mono font-semibold">
+                            <span id="detected-freq">0.0 Hz</span>
+                            <span>•</span>
+                            <span id="detected-cents">0 cents</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tête de guitare classique interactive (6 cordes nylon) -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900">Tête de guitare (Clique pour écouter)</h3>
+                        <span class="text-xs font-semibold px-2 py-1 rounded-lg bg-ocean-50 text-ocean-600">Nylon</span>
+                    </div>
+
+                    <!-- Représentation visuelle des 6 cordes / chevilles -->
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3" id="guitar-strings-grid">
+                            <!-- Rempli par JS -->
+                        </div>
+                    </div>
+
+                    <div class="mt-5 p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 space-y-1">
+                        <p class="font-bold flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i> Astuce d'accordage classique :</p>
+                        <p>Si la corde est trop aiguë, détends-la un peu en dessous de la note puis <strong>remonte doucement vers la note juste</strong>. Cela tient mieux l'accord sur les cordes en nylon !</p>
+                    </div>
+                </div>
+            </div>
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-200 flex-wrap">
+                    <span class="w-4 h-4 rounded-full bg-[#3b82f6] text-white inline-flex items-center justify-center text-[10px]">1</span> Index
+                    <span class="w-4 h-4 rounded-full bg-[#10b981] text-white inline-flex items-center justify-center text-[10px] ml-1">2</span> Majeur
+                    <span class="w-4 h-4 rounded-full bg-[#f97316] text-white inline-flex items-center justify-center text-[10px] ml-1">3</span> Annulaire
+                    <span class="w-4 h-4 rounded-full bg-[#a855f7] text-white inline-flex items-center justify-center text-[10px] ml-1">4</span> Auriculaire
+                    <span class="w-4 h-4 rounded-full bg-[#64748b] text-white inline-flex items-center justify-center text-[10px] ml-1">P</span> Pouce
+                </div>
+            </div>
+
+            <!-- Sélecteur d'accords -->
+            <div id="chord-pills" class="flex flex-wrap gap-2">
+                <!-- Rempli par JS -->
+            </div>
+
+            <!-- Fiche Détaillée de l'accord actif -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <div class="md:col-span-6 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <div>
+                            <h3 id="active-chord-name" class="text-3xl font-black text-slate-900">Em</h3>
+                            <p id="active-chord-fr" class="text-sm font-semibold text-coral-500">Mi mineur</p>
+                        </div>
+                        <button onclick="playCurrentChord()" class="px-4 py-2.5 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-sm shadow-md shadow-coral-500/20 flex items-center gap-2 transition-all">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i> Écouter
+                        </button>
+                    </div>
+
+                    <!-- Diagramme SVG + Main gauche interactive côte à côte -->
+                    <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 items-center my-4">
+                        <div class="flex flex-col items-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Manche</span>
+                            <div id="active-chord-diagram" class="w-full max-w-[200px]"></div>
+                        </div>
+                        <div class="flex flex-col items-center bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Main gauche</span>
+                            <div id="active-hand-diagram" class="w-full max-w-[180px]"></div>
+                            <p class="text-[10px] text-slate-400 mt-1 text-center">Doigts actifs en couleur</p>
+                        </div>
+                    </div>
+
+                    <p id="active-chord-desc" class="text-xs text-center text-slate-500 mt-1"></p>
+                </div>
+
+                <!-- Conseils posture & placement -->
+                <div class="md:col-span-6 space-y-4">
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 mb-3">
+                            <i data-lucide="hand" class="w-5 h-5 text-ocean-500"></i> Placement des doigts pour cet accord
+                        </h4>
+                        <ul id="active-chord-fingers-list" class="space-y-2.5 text-sm text-slate-700">
+                            <!-- Rempli par JS -->
+                        </ul>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-ocean-50 to-white rounded-3xl p-6 border border-ocean-100">
+                        <h4 class="font-bold text-slate-900 flex items-center gap-2 mb-2">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-mint-500"></i> Conseils Posture Classique
+                        </h4>
+                        <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                            <li><strong>Pouce gauche :</strong> Place-le à plat au milieu du dos du manche (ne le passe pas au-dessus).</li>
+                            <li><strong>Doigts arrondis :</strong> Appuie avec le bout des doigts, près de la frette métallique (sans la toucher) pour éviter les frises.</li>
+                            <li><strong>Ongles courts :</strong> Sur la main gauche (qui appuie), garde les ongles courts pour ne pas gêner la touche.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ONGLET 4 : JOUER UN MORCEAU                 -->
+        <!-- ========================================== -->
+        <section id="tab-play" class="tab-content hidden fade-in space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Jouer un Morceau</h2>
+                    <p class="text-slate-500 text-sm mt-1">Suis la ligne de lecture en rythme. L'accord suivant est affiché pour anticiper !</p>
+                </div>
+
+                <!-- Sélecteur de Tempo -->
+                <div class="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 self-start">
+                    <span class="text-xs font-bold text-slate-500 px-2">Tempo :</span>
+                    <button onclick="setTempo('slow')" id="tempo-slow" class="tempo-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100">Lent</button>
+            <!-- Choix du morceau & Filtre de catégorie -->
+            <div class="flex flex-wrap items-center gap-2" id="song-category-filters">
+                <button onclick="setSongCategory('all')" id="cat-all" class="cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-sm">Tout</button>
+                <button onclick="setSongCategory('classical')" id="cat-classical" class="cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:border-coral-400">Classique & Traditionnel</button>
+                <button onclick="setSongCategory('rock')" id="cat-rock" class="cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:border-coral-400">Rock / Linkin Park</button>
+                <button onclick="setSongCategory('riffs')" id="cat-riffs" class="cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:border-coral-400">Riffs Rock Faciles</button>
+            </div>
+            <div id="song-selector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Rempli par JS -->
+            </div>
+
+            <!-- Zone de jeu interactive (style Simply Guitar) -->
+            <div class="bg-slate-900 rounded-3xl p-5 md:p-7 text-white shadow-xl space-y-6">
+                <!-- En-tête du lecteur -->
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span id="song-active-tag" class="text-xs font-bold text-coral-400 uppercase tracking-wider">En cours</span>
+                        <h3 id="song-active-title" class="text-xl font-extrabold">Jeux Interdits (Thème simplifié)</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Bascule d'affichage : Accords / Tablature / Les deux -->
+                        <div class="inline-flex bg-white/10 p-1 rounded-xl border border-white/10" role="group" aria-label="Mode d'affichage">
+                            <button onclick="setPlayerViewMode('chords')" id="view-chords" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">Accords</button>
+                            <button onclick="setPlayerViewMode('tab')" id="view-tab" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">Tablature</button>
+                            <button onclick="setPlayerViewMode('both')" id="view-both" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-coral-500 text-white shadow-sm">Les deux</button>
+                        </div>
+
+                        <label class="flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer bg-white/10 px-3 py-2 rounded-xl">
+                            <input type="checkbox" id="song-sound-toggle" checked class="accent-coral-500 w-4 h-4 rounded">
+                            Son d'accompagnement
+                        </label>
+                        <button onclick="resetSong()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all" title="Recommencer">
+                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        </button>
+                        <button id="btn-play-song" onclick="togglePlaySong()" class="px-6 py-2.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white font-bold shadow-lg shadow-coral-500/30 flex items-center gap-2 transition-all">
+                            <i data-lucide="play" class="w-5 h-5 fill-white" id="play-song-icon"></i>
+                            <span id="play-song-text">Jouer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Timeline / Défilement horizontal des accords -->
+                <div id="chords-timeline-wrapper" class="relative bg-slate-800/80 rounded-2xl p-4 border border-white/10 overflow-hidden">
+                    <!-- Ligne de lecture fixe -->
+                    <div class="absolute left-6 md:left-16 top-0 bottom-0 w-1 bg-coral-500 z-10 shadow-[0_0_12px_rgba(255,107,74,0.8)]"></div>
+                    <div id="song-timeline-container" class="flex items-center gap-3 overflow-x-auto no-scrollbar pl-4 md:pl-14 pr-40 py-2">
+                        <!-- Blocs d'accords remplis par JS -->
+                    </div>
+                </div>
+
+                <!-- Lecteur de Tablature Défilante (6 cordes : e, B, G, D, A, E) -->
+                <div id="tablature-wrapper" class="bg-slate-950/90 rounded-2xl p-4 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                        <span class="font-bold text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="align-justify" class="w-3.5 h-3.5 text-coral-400"></i> Tablature interactive (6 cordes)
+                        </span>
+                        <span id="tab-active-note-badge" class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-coral-500/20 text-coral-300 font-bold border border-coral-500/30">Prêt</span>
+                    </div>
+
+                    <div class="relative overflow-hidden rounded-xl bg-slate-900/90 border border-slate-800">
+                        <!-- Colonne fixe des noms de cordes -->
+                        <div class="absolute left-0 top-0 bottom-0 w-9 bg-slate-950/95 border-r border-slate-800 z-20 flex flex-col justify-between py-3 text-center font-mono text-xs font-extrabold text-coral-400 select-none">
+                            <span class="h-6 flex items-center justify-center">e</span>
+                            <span class="h-6 flex items-center justify-center">B</span>
+                            <span class="h-6 flex items-center justify-center">G</span>
+                            <span class="h-6 flex items-center justify-center">D</span>
+                            <span class="h-6 flex items-center justify-center">A</span>
+                            <span class="h-6 flex items-center justify-center">E</span>
+                        </div>
+
+                        <!-- Barre verticale de lecture animée -->
+                        <div class="absolute left-20 md:left-28 top-0 bottom-0 w-0.5 bg-coral-500 z-20 shadow-[0_0_12px_rgba(255,107,74,0.9)] pointer-events-none">
+                            <div class="w-2.5 h-2.5 rounded-full bg-coral-500 -ml-1 -mt-1 shadow"></div>
+                        </div>
+
+                        <!-- Piste défilante des notes / cases -->
+                        <div id="tab-scroll-viewport" class="overflow-x-auto no-scrollbar pl-9 py-3 relative">
+                            <div id="tab-track" class="relative flex items-center min-w-max pl-11 md:pl-[76px] pr-64">
+                                <!-- Les 6 lignes horizontales + colonnes de notes sont générées en JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Affichage en grand : Accord Actif + Accord Suivant -->
+                <div id="chords-cards-wrapper" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Accord Actif -->
+                    <div class="bg-white text-slate-900 rounded-2xl p-5 flex items-center justify-between gap-4 shadow-md">
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-coral-500">Accord actuel</span>
+                            <div id="player-current-chord" class="text-5xl font-black tracking-tight">Em</div>
+                            <div id="player-current-fr" class="text-sm font-semibold text-slate-500">Mi mineur</div>
+                            <div id="beat-dots" class="flex items-center gap-2 pt-3">
+                                <span class="w-3.5 h-3.5 rounded-full bg-coral-500 scale-110 transition-all"></span>
+                                <span class="w-3 h-3 rounded-full bg-slate-200 transition-all"></span>
+                                <span class="w-3 h-3 rounded-full bg-slate-200 transition-all"></span>
+                                <span class="w-3 h-3 rounded-full bg-slate-200 transition-all"></span>
+                            </div>
+                        </div>
+                        <div id="player-current-diagram" class="w-32 sm:w-36 shrink-0"></div>
+                    </div>
+
+                    <!-- Accord Suivant -->
+                    <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-5 flex items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Suivant</span>
+                            <div id="player-next-chord" class="text-4xl font-black text-white tracking-tight">Am</div>
+                            <div id="player-next-fr" class="text-sm font-semibold text-slate-400">La mineur</div>
+                        </div>
+                        <div id="player-next-diagram" class="w-28 sm:w-32 shrink-0 opacity-90 bg-white/95 rounded-xl p-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Navigation Mobile -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around z-40">
+        <button onclick="switchTab('home')" id="mob-home" class="mob-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-coral-500 font-bold text-[11px]">
+            <i data-lucide="compass" class="w-5 h-5"></i> Parcours
+        </button>
+        <button onclick="switchTab('tuner')" id="mob-tuner" class="mob-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+            <i data-lucide="sliders" class="w-5 h-5"></i> Accordeur
+        </button>
+        <button onclick="switchTab('chords')" id="mob-chords" class="mob-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+            <i data-lucide="layout-grid" class="w-5 h-5"></i> Accords
+        </button>
+        <button onclick="switchTab('play')" id="mob-play" class="mob-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-500 font-semibold text-[11px]">
+            <i data-lucide="play-circle" class="w-5 h-5"></i> Morceaux
+        </button>
+    </nav>
+
+    <script>
+        // ============================================================
+        // 1. DONNÉES : CORDES, ACCORDS, PARCOURS ET MORCEAUX
+        // ============================================================
+        const GUITAR_STRINGS = [
+            { num: 6, note: 'E2', label: 'Mi grave', freq: 82.41, thickness: 4 },
+            { num: 5, note: 'A2', label: 'La', freq: 110.00, thickness: 3.2 },
+            { num: 4, note: 'D3', label: 'Ré', freq: 146.83, thickness: 2.5 },
+            { num: 3, note: 'G3', label: 'Sol', freq: 196.00, thickness: 2.0 },
+            { num: 2, note: 'B3', label: 'Si', freq: 246.94, thickness: 1.5 },
+            { num: 1, note: 'E4', label: 'Mi aigu', freq: 329.63, thickness: 1.2 },
+        ];
+
+        const NOTE_STRINGS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const NOTE_FR_MAP = {
+            'C': 'Do', 'C#': 'Do♯', 'D': 'Ré', 'D#': 'Ré♯', 'E': 'Mi',
+            'F': 'Fa', 'F#': 'Fa♯', 'G': 'Sol', 'G#': 'Sol♯', 'A': 'La',
+            'A#': 'La♯', 'B': 'Si'
+        };
+
+        // Doigts: [corde6, corde5, corde4, corde3, corde2, corde1] -> -1: X (étouffée), 0: O (vide), >0: numéro de case
+        const CHORDS = {
+            'Em': {
+                name: 'Em', fr: 'Mi mineur',
+                frets: [0, 2, 2, 0, 0, 0],
+                fingers: [0, 2, 3, 0, 0, 0],
+                freqs: [82.41, 123.47, 164.81, 196.00, 246.94, 329.63],
+                desc: 'Le plus facile des accords ! Idéal pour commencer à jouer en rythme.',
+                tips: ['Majeur (2) : 5e corde (La), 2e case', 'Annulaire (3) : 4e corde (Ré), 2e case', 'Gratte les 6 cordes à la main droite.']
+            },
+            'Am': {
+                name: 'Am', fr: 'La mineur',
+                frets: [-1, 0, 2, 2, 1, 0],
+                fingers: [0, 0, 2, 3, 1, 0],
+                freqs: [null, 110.00, 164.81, 220.00, 261.63, 329.63],
+                desc: 'Un son doux et mélancolique, très utilisé dans les morceaux classiques.',
+                tips: ['Index (1) : 2e corde (Si), 1re case', 'Majeur (2) : 4e corde (Ré), 2e case', 'Annulaire (3) : 3e corde (Sol), 2e case', 'Ne gratte pas la 6e corde (Mi grave).']
+            },
+            'C': {
+                name: 'C', fr: 'Do majeur',
+                frets: [-1, 3, 2, 0, 1, 0],
+                fingers: [0, 3, 2, 0, 1, 0],
+                freqs: [null, 130.81, 164.81, 196.00, 261.63, 329.63],
+                desc: 'L\'accord joyeux par excellence. Garde bien tes doigts arrondis !',
+                tips: ['Index (1) : 2e corde (Si), 1re case', 'Majeur (2) : 4e corde (Ré), 2e case', 'Annulaire (3) : 5e corde (La), 3e case', 'Ne gratte pas la 6e corde.']
+            },
+            'G': {
+                name: 'G', fr: 'Sol majeur',
+                frets: [3, 2, 0, 0, 0, 3],
+                fingers: [2, 1, 0, 0, 0, 3],
+                freqs: [98.00, 123.47, 146.83, 196.00, 246.94, 392.00],
+                desc: 'Un accord riche et puissant qui fait sonner toutes les cordes.',
+                tips: ['Index (1) : 5e corde (La), 2e case', 'Majeur (2) : 6e corde (Mi grave), 3e case', 'Annulaire (3) : 1re corde (Mi aigu), 3e case']
+            },
+            'D': {
+                name: 'D', fr: 'Ré majeur',
+                frets: [-1, -1, 0, 2, 3, 2],
+                fingers: [0, 0, 0, 1, 3, 2],
+                freqs: [null, null, 146.83, 220.00, 293.66, 369.99],
+                desc: 'Clair et lumineux. Attention à ne gratter que les 4 cordes aiguës.',
+                tips: ['Index (1) : 3e corde (Sol), 2e case', 'Majeur (2) : 1re corde (Mi aigu), 2e case', 'Annulaire (3) : 2e corde (Si), 3e case']
+            },
+            'E': {
+                name: 'E', fr: 'Mi majeur',
+                frets: [0, 2, 2, 1, 0, 0],
+                fingers: [0, 2, 3, 1, 0, 0],
+                freqs: [82.41, 123.47, 164.81, 207.65, 246.94, 329.63],
+                desc: 'C\'est le même que Am, mais décalé d\'une corde vers le grave !',
+                tips: ['Index (1) : 3e corde (Sol), 1re case', 'Majeur (2) : 5e corde (La), 2e case', 'Annulaire (3) : 4e corde (Ré), 2e case']
+            },
+            'A': {
+                name: 'A', fr: 'La majeur',
+                frets: [-1, 0, 2, 2, 2, 0],
+                fingers: [0, 0, 1, 2, 3, 0],
+                freqs: [null, 110.00, 164.81, 220.00, 277.18, 329.63],
+                desc: 'Les trois doigts sont alignés sur la 2e case.',
+                tips: ['Index (1) : 4e corde (Ré), 2e case', 'Majeur (2) : 3e corde (Sol), 2e case', 'Annulaire (3) : 2e corde (Si), 2e case']
+            },
+            'Dm': {
+                name: 'Dm', fr: 'Ré mineur',
+                frets: [-1, -1, 0, 2, 3, 1],
+                fingers: [0, 0, 0, 2, 3, 1],
+                freqs: [null, null, 146.83, 220.00, 293.66, 349.23],
+                desc: 'Très expressif sur guitare classique.',
+                tips: ['Index (1) : 1re corde (Mi aigu), 1re case', 'Majeur (2) : 3e corde (Sol), 2e case', 'Annulaire (3) : 2e corde (Si), 3e case']
+            }
+        };
+
+        const FINGER_COLORS = {
+            1: '#3b82f6', // Index (bleu)
+            2: '#10b981', // Majeur (vert)
+            3: '#f97316', // Annulaire (orange)
+            4: '#a855f7', // Auriculaire (violet)
+            'P': '#64748b' // Pouce (gris)
+        };
+
+        const PATH_STEPS = [
+            { id: 1, title: 'Les bases de la guitare classique', desc: 'Posture assise, main droite et accordage des 6 cordes en nylon.', action: 'Accorder ma guitare', tab: 'tuner', done: true },
+            { id: 2, title: 'Premiers accords ouverts : Em, Am, C, G, D', desc: 'Apprends à placer tes doigts sans friser et à enchaîner proprement.', action: 'Voir les accords', tab: 'chords', done: false },
+            { id: 3, title: 'Jouer son premier morceau', desc: 'Enchaîne les accords en rythme sur des classiques faciles.', action: 'Lancer un morceau', tab: 'play', done: false },
+            { id: 4, title: 'Rythmiques simples & arpèges', desc: 'Maîtrise le battement 4 temps et les arpèges doux au pouce/doigts.', action: 'Pratiquer en rythme', tab: 'play', done: false }
+        ];
+
+        const SONGS = [
+            {
+                id: 'jeux-interdits',
+                title: 'Jeux Interdits (Thème simplifié)',
+                category: 'classical',
+                level: 'Débutant',
+                bpm: 80,
+                chords: ['Em', 'Em', 'Am', 'Em', 'Em', 'Em', 'D', 'Em']
+            },
+            {
+                id: 'au-clair',
+                title: 'Au Clair de la Lune',
+                category: 'classical',
+                level: 'Très facile',
+                bpm: 90,
+                chords: ['G', 'G', 'D', 'G', 'G', 'G', 'D', 'G']
+            },
+            {
+                id: 'frere-jacques',
+                title: 'Frère Jacques',
+                category: 'classical',
+                level: 'Très facile',
+                bpm: 95,
+                chords: ['C', 'C', 'C', 'C', 'C', 'G', 'C', 'G']
+            },
+            {
+                id: 'riff-em-am',
+                title: 'Riff classique en Em - Am',
+                category: 'classical',
+                level: 'Débutant',
+                bpm: 85,
+                chords: ['Em', 'Am', 'C', 'G', 'Em', 'Am', 'Dm', 'E']
+            },
+            {
+                id: 'lp-in-the-end',
+                title: 'In the End (Intro/Refrain)',
+                artist: 'Linkin Park',
+                category: 'rock',
+                level: 'Rock • Débutant',
+                bpm: 105,
+                chords: ['Em', 'D', 'C', 'D', 'Em', 'D', 'C', 'D']
+            },
+            {
+                id: 'lp-numb',
+                title: 'Numb (Intro/Refrain)',
+                artist: 'Linkin Park',
+                category: 'rock',
+                level: 'Rock • Débutant',
+                bpm: 110,
+                chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D']
+            },
+            {
+                id: 'lp-what-ive-done',
+                title: "What I've Done (Simple)",
+                artist: 'Linkin Park',
+                category: 'rock',
+                level: 'Rock • Débutant',
+                bpm: 120,
+                chords: ['Em', 'G', 'D', 'A', 'Em', 'G', 'D', 'A']
+            },
+            {
+                id: 'smoke-on-the-water',
+                title: 'Smoke on the Water',
+                artist: 'Deep Purple',
+                category: 'riffs',
+                level: 'Riff Rock • Facile',
+                bpm: 112,
+                chords: ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G'],
+                // Tablature : s = corde (0=e aigu, 1=B, 2=G, 3=D, 4=A, 5=E grave), f = case
+                tab: [
+                    [{ s: 3, f: 0 }, { s: 2, f: 0 }], [], [{ s: 3, f: 3 }, { s: 2, f: 3 }], [],
+                    [{ s: 3, f: 5 }, { s: 2, f: 5 }], [], [], [],
+                    [{ s: 3, f: 0 }, { s: 2, f: 0 }], [], [{ s: 3, f: 3 }, { s: 2, f: 3 }], [],
+                    [{ s: 3, f: 6 }, { s: 2, f: 6 }], [{ s: 3, f: 5 }, { s: 2, f: 5 }], [], [],
+                    [{ s: 3, f: 0 }, { s: 2, f: 0 }], [], [{ s: 3, f: 3 }, { s: 2, f: 3 }], [],
+                    [{ s: 3, f: 5 }, { s: 2, f: 5 }], [], [], [],
+                    [{ s: 3, f: 3 }, { s: 2, f: 3 }], [], [{ s: 3, f: 0 }, { s: 2, f: 0 }], [], [], [], [], []
+                ]
+            },
+            {
+                id: 'seven-nation-army',
+                title: 'Seven Nation Army',
+                artist: 'The White Stripes',
+                category: 'riffs',
+                level: 'Riff Rock • Très facile',
+                bpm: 120,
+                chords: ['E', 'E', 'E', 'E', 'C', 'C', 'B', 'B'].map(c => CHORDS[c] ? c : 'Em'),
+                tab: [
+                    [{ s: 4, f: 7 }], [], [], [{ s: 4, f: 7 }], [{ s: 4, f: 10 }], [], [{ s: 4, f: 7 }], [],
+                    [{ s: 4, f: 5 }], [], [{ s: 4, f: 3 }], [], [{ s: 4, f: 2 }], [], [], [],
+                    [{ s: 4, f: 7 }], [], [], [{ s: 4, f: 7 }], [{ s: 4, f: 10 }], [], [{ s: 4, f: 7 }], [],
+                    [{ s: 4, f: 5 }], [], [{ s: 4, f: 3 }], [{ s: 4, f: 5 }], [{ s: 4, f: 3 }], [{ s: 4, f: 2 }], [], []
+                ]
+            },
+            {
+                id: 'zombie-cranberries',
+                title: 'Zombie',
+                artist: 'The Cranberries',
+                category: 'riffs',
+                level: 'Riff Rock • Débutant',
+                bpm: 84,
+                chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'G', 'D'],
+                tab: [
+                    [{ s: 5, f: 0 }], [{ s: 4, f: 2 }], [{ s: 3, f: 2 }], [{ s: 2, f: 0 }],
+                    [{ s: 5, f: 0 }], [{ s: 4, f: 2 }], [{ s: 3, f: 2 }], [{ s: 2, f: 0 }],
+                    [{ s: 4, f: 3 }], [{ s: 3, f: 2 }], [{ s: 2, f: 0 }], [{ s: 1, f: 1 }],
+                    [{ s: 4, f: 3 }], [{ s: 3, f: 2 }], [{ s: 2, f: 0 }], [{ s: 1, f: 1 }],
+                    [{ s: 5, f: 3 }], [{ s: 4, f: 2 }], [{ s: 3, f: 0 }], [{ s: 2, f: 0 }],
+                    [{ s: 5, f: 3 }], [{ s: 4, f: 2 }], [{ s: 3, f: 0 }], [{ s: 2, f: 0 }],
+                    [{ s: 3, f: 0 }], [{ s: 2, f: 2 }], [{ s: 1, f: 3 }], [{ s: 0, f: 2 }],
+                    [{ s: 3, f: 0 }], [{ s: 2, f: 2 }], [{ s: 1, f: 3 }], [{ s: 0, f: 2 }]
+                ]
+            },
+            {
+                id: 'come-as-you-are',
+                title: 'Come As You Are',
+                artist: 'Nirvana',
+                category: 'riffs',
+                level: 'Riff Rock • Facile',
+                bpm: 118,
+                chords: ['Em', 'Em', 'D', 'D', 'Em', 'Em', 'D', 'D'],
+                tab: [
+                    [{ s: 5, f: 0 }], [{ s: 5, f: 0 }], [{ s: 5, f: 1 }], [{ s: 5, f: 2 }],
+                    [], [{ s: 4, f: 0 }], [{ s: 5, f: 2 }], [{ s: 4, f: 0 }],
+                    [{ s: 5, f: 2 }], [{ s: 5, f: 2 }], [{ s: 5, f: 1 }], [{ s: 5, f: 0 }],
+                    [], [{ s: 4, f: 2 }], [{ s: 5, f: 0 }], [{ s: 5, f: 0 }],
+                    [{ s: 5, f: 0 }], [{ s: 5, f: 0 }], [{ s: 5, f: 1 }], [{ s: 5, f: 2 }],
+                    [], [{ s: 4, f: 0 }], [{ s: 5, f: 2 }], [{ s: 4, f: 0 }],
+                    [{ s: 5, f: 2 }], [{ s: 5, f: 2 }], [{ s: 5, f: 1 }], [{ s: 5, f: 0 }],
+                    [], [{ s: 4, f: 2 }], [{ s: 5, f: 0 }], []
+                ]
+            }
+        ];
+
+        // ============================================================
+        // 1B. SAUVEGARDE AUTOMATIQUE (LOCALSTORAGE)
+        // ============================================================
+        const STORAGE_KEY = 'cordes_et_progres_state_v1';
+        let currentStreak = 3;
+        let currentSongCategory = 'all';
+        let playerViewMode = 'both'; // 'chords' | 'tab' | 'both'
+        let tabStepIndex = 0;
+
+        // Variables d'état globales de l'application
+        let currentChordKey = 'Em';
+        let currentSong = SONGS[0];
+        let chordIndex = 0;
+        let beatIndex = 0;
+        let isSongPlaying = false;
+        let songTimer = null;
+        let tempoMode = 'normal'; // 'slow' | 'normal' | 'fast'
+
+        // Contexte Web Audio partagé
+        let audioCtx = null;
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Fréquences des 6 cordes à vide (0 = e aigu ... 5 = E grave)
+        const OPEN_STRING_FREQS = [329.63, 246.94, 196.00, 146.83, 110.00, 82.41];
+
+        function fretToFreq(stringIdx, fret) {
+            const base = OPEN_STRING_FREQS[stringIdx];
+            if (!base) return null;
+            return base * Math.pow(2, fret / 12);
+        }
+
+        function getSongTabSteps(song) {
+            if (Array.isArray(song.tab) && song.tab.length > 0) return song.tab;
+            // Génération automatique d'une tablature d'arpège simple à partir des accords du morceau
+            const steps = [];
+            song.chords.forEach(chordKey => {
+                const c = CHORDS[chordKey];
+                if (!c) {
+                    steps.push([], [], [], []);
+                    return;
+                }
+                // c.frets est [E, A, D, G, B, e] -> convertir vers s (0=e .. 5=E)
+                const playable = [];
+                c.frets.forEach((f, idx) => {
+                    if (f >= 0) playable.push({ s: 5 - idx, f });
+                });
+                const n0 = playable[0] || { s: 5, f: 0 };
+                const n1 = playable[Math.min(1, playable.length - 1)] || n0;
+                const n2 = playable[Math.min(2, playable.length - 1)] || n1;
+                const n3 = playable[playable.length - 1] || n2;
+                steps.push([n0], [n1], [n2], [n3]);
+            });
+            return steps;
+        }
+
+        function saveProgress() {
+            try {
+                const state = {
+                    doneSteps: PATH_STEPS.filter(s => s.done).map(s => s.id),
+                    selectedSongId: currentSong.id,
+                    streak: currentStreak,
+                    playerViewMode: playerViewMode,
+                    lastSaved: Date.now()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                const ind = document.getElementById('save-indicator');
+                if (ind) {
+                    ind.classList.remove('opacity-50');
+                    ind.classList.add('opacity-100');
+                }
+            } catch (e) {
+                console.warn('Impossible de sauvegarder dans localStorage', e);
+            }
+        }
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const state = JSON.parse(raw);
+                if (Array.isArray(state.doneSteps)) {
+                    PATH_STEPS.forEach(s => {
+                        s.done = state.doneSteps.includes(s.id);
+                    });
+                }
+                if (state.selectedSongId) {
+                    const found = SONGS.find(s => s.id === state.selectedSongId);
+                    if (found) currentSong = found;
+                }
+                if (typeof state.streak === 'number') {
+                    currentStreak = state.streak;
+                    const streakEl = document.getElementById('header-streak');
+                    if (streakEl) streakEl.textContent = `${currentStreak} j`;
+                }
+                if (state.playerViewMode && ['chords', 'tab', 'both'].includes(state.playerViewMode)) {
+                    playerViewMode = state.playerViewMode;
+                }
+            } catch (e) {
+                console.warn('Erreur de lecture localStorage', e);
+            }
+        }
+
+        // Synthèse d'une corde pincée douce (façon guitare classique nylon)
+        function playNylonNote(freq, startTime = 0, duration = 1.6, volume = 0.25) {
+            if (!freq) return;
+            ensureAudioCtx();
+            const now = audioCtx.currentTime + startTime;
+
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2, now); // harmonique douce
+
+            // Filtre passe-bas qui se referme vite (son chaud du nylon)
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(freq * 5, now);
+            filter.frequency.exponentialRampToValueAtTime(freq * 1.2, now + 0.45);
+
+            // Enveloppe pincée
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            const osc2Gain = audioCtx.createGain();
+            osc2Gain.gain.value = 0.15;
+
+            osc.connect(filter);
+            osc2.connect(osc2Gain);
+            osc2Gain.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc2.start(now);
+            osc.stop(now + duration + 0.05);
+            osc2.stop(now + duration + 0.05);
+        }
+
+        function playMetronomeClick(isAccent = false) {
+            ensureAudioCtx();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isAccent ? 1100 : 750, now);
+            gain.gain.setValueAtTime(isAccent ? 0.18 : 0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.06);
+        }
+
+        function strumChord(chordKey, duration = 1.5) {
+            const chord = CHORDS[chordKey];
+            if (!chord) return;
+            let delay = 0;
+            chord.freqs.forEach((f) => {
+                if (f) {
+                    playNylonNote(f, delay, duration, 0.14);
+                    delay += 0.035; // léger arpège naturel
+                }
+            });
+        }
+
+        // ============================================================
+        // 3. NAVIGATION ENTRE ONGLETS
+        // ============================================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const active = document.getElementById('tab-' + tabId);
+            if (active) active.classList.remove('hidden');
+
+            // Desktop nav styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const navBtn = document.getElementById('nav-' + tabId);
+            if (navBtn) {
+                navBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                navBtn.classList.remove('text-slate-600');
+            }
+
+            // Mobile nav styles
+            document.querySelectorAll('.mob-btn').forEach(btn => {
+                btn.classList.remove('text-coral-500', 'font-bold');
+                btn.classList.add('text-slate-500', 'font-semibold');
+            });
+            const mobBtn = document.getElementById('mob-' + tabId);
+            if (mobBtn) {
+                mobBtn.classList.add('text-coral-500', 'font-bold');
+                mobBtn.classList.remove('text-slate-500', 'font-semibold');
+            }
+
+            // Arrêter le lecteur de morceau si on quitte l'onglet
+            if (tabId !== 'play' && isSongPlaying) {
+                togglePlaySong();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // 4. PARCOURS & PROGRESSION (ONGLET 1)
+        // ============================================================
+        function renderPath() {
+            const container = document.getElementById('learning-path');
+            container.innerHTML = '';
+            let doneCount = 0;
+
+            PATH_STEPS.forEach((step) => {
+                if (step.done) doneCount++;
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl p-5 border transition-all flex flex-col justify-between gap-4 ${step.done ? 'border-mint-500/40 bg-mint-50/20' : 'border-slate-200 hover:border-coral-500/40 shadow-sm'}`;
+                card.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <button onclick="toggleStepDone(${step.id})" class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-bold transition-all ${step.done ? 'bg-mint-500 text-white shadow-md shadow-mint-500/20' : 'bg-slate-100 text-slate-500 hover:bg-coral-100 hover:text-coral-600'}">
+                            ${step.done ? '<i data-lucide="check" class="w-5 h-5"></i>' : step.id}
+                        </button>
+                        <div>
+                            <h4 class="font-bold text-slate-900">${step.title}</h4>
+                            <p class="text-xs text-slate-500 mt-1">${step.desc}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <button onclick="toggleStepDone(${step.id})" class="text-xs font-semibold ${step.done ? 'text-mint-600' : 'text-slate-400 hover:text-slate-700'}">
+                            ${step.done ? '✓ Étape validée' : 'Marquer comme fait'}
+                        </button>
+                        <button onclick="switchTab('${step.tab}')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-coral-500 text-white text-xs font-bold transition-all flex items-center gap-1.5">
+                            ${step.action} <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            const pct = Math.round((doneCount / PATH_STEPS.length) * 100);
+            document.getElementById('progress-percent').textContent = pct + '%';
+            document.getElementById('progress-label').textContent = `${doneCount} / ${PATH_STEPS.length} étapes`;
+            document.getElementById('progress-bar').style.width = pct + '%';
+            lucide.createIcons();
+        }
+
+        function toggleStepDone(id) {
+            const step = PATH_STEPS.find(s => s.id === id);
+            if (step) {
+                step.done = !step.done;
+                saveProgress();
+                renderPath();
+            }
+        }
+
+        // ============================================================
+        // 5. ACCORDEUR (MICRO + RÉFÉRENCE) (ONGLET 2)
+        // ============================================================
+        let micStream = null;
+        let analyser = null;
+        let isMicActive = false;
+        let rafId = null;
+
+        function renderTunerStrings() {
+            const grid = document.getElementById('guitar-strings-grid');
+            grid.innerHTML = '';
+            // Ordre visuel classique : 6 (Mi grave), 5 (La), 4 (Ré) puis 3 (Sol), 2 (Si), 1 (Mi aigu)
+            GUITAR_STRINGS.forEach(str => {
+                const btn = document.createElement('button');
+                btn.id = `string-btn-${str.num}`;
+                btn.onclick = () => {
+                    playNylonNote(str.freq, 0, 2.2, 0.35);
+                    btn.classList.add('vibrating', 'ring-2', 'ring-coral-500');
+                    setTimeout(() => btn.classList.remove('vibrating', 'ring-2', 'ring-coral-500'), 350);
+                    updateTunerUI(str.note.replace(/[0-9]/g, ''), str.freq, 0, true);
+                    document.getElementById('detected-note-fr').textContent = `${str.label} (${str.note}) • Référence`;
+                };
+                btn.className = 'flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-coral-50 hover:border-coral-300 transition-all text-left group';
+                btn.innerHTML = `
+                    <div>
+                        <div class="text-xs font-bold text-slate-400">Corde ${str.num}</div>
+                        <div class="text-base font-extrabold text-slate-900 group-hover:text-coral-600">${str.label}</div>
+                        <div class="text-[11px] font-mono text-slate-500">${str.note} • ${str.freq.toFixed(1)} Hz</div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-coral-500 shadow-sm group-hover:bg-coral-500 group-hover:text-white transition-all">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function setTunerMode(mode) {
+            const micBtn = document.getElementById('tuner-mode-mic');
+            const refBtn = document.getElementById('tuner-mode-ref');
+            const micControls = document.getElementById('mic-controls');
+
+            if (mode === 'mic') {
+                micBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-2';
+                refBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2';
+                micControls.classList.remove('hidden');
+            } else {
+                stopMicrophone();
+                refBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-2';
+                micBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2';
+                micControls.classList.add('hidden');
+                document.getElementById('tuner-feedback').textContent = 'Clique sur une corde';
+                document.getElementById('tuner-feedback').className = 'text-ocean-600';
+            }
+        }
+
+        async function toggleMicrophone() {
+            if (isMicActive) {
+                stopMicrophone();
+                return;
+            }
+            const errBox = document.getElementById('mic-error');
+            errBox.classList.add('hidden');
+            try {
+                ensureAudioCtx();
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 2048;
+                source.connect(analyser);
+
+                isMicActive = true;
+                document.getElementById('btn-mic-text').textContent = 'Arrêter le microphone';
+                document.getElementById('btn-toggle-mic').classList.replace('bg-coral-500', 'bg-slate-800');
+                document.getElementById('mic-status').textContent = 'Microphone actif. Joue une corde près de ton appareil...';
+                detectPitchLoop();
+            } catch (err) {
+                errBox.textContent = "Impossible d'accéder au microphone. Vérifie les autorisations de ton navigateur ou utilise le Mode Référence (à l'oreille) à droite.";
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function stopMicrophone() {
+            isMicActive = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+            document.getElementById('btn-mic-text').textContent = 'Activer le microphone';
+            document.getElementById('btn-toggle-mic').classList.replace('bg-slate-800', 'bg-coral-500');
+            document.getElementById('mic-status').textContent = 'Appuie pour écouter ta guitare en temps réel.';
+        }
+
+        // Autocorrélation simple pour détecter la fréquence fondamentale
+        function autoCorrelate(buf, sampleRate) {
+            let SIZE = buf.length;
+            let rms = 0;
+            for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+            rms = Math.sqrt(rms / SIZE);
+            if (rms < 0.015) return -1;
+
+            let r1 = 0, r2 = SIZE - 1, thres = 0.2;
+            for (let i = 0; i < SIZE / 2; i++) if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+            for (let i = 1; i < SIZE / 2; i++) if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+            buf = buf.slice(r1, r2);
+            SIZE = buf.length;
+
+            const c = new Array(SIZE).fill(0);
+            for (let i = 0; i < SIZE; i++) {
+                for (let j = 0; j < SIZE - i; j++) c[i] += buf[j] * buf[j + i];
+            }
+            let d = 0;
+            while (c[d] > c[d + 1]) d++;
+            let maxval = -1, maxpos = -1;
+            for (let i = d; i < SIZE; i++) {
+                if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+            }
+            const T0 = maxpos;
+            return sampleRate / T0;
+        }
+
+        function detectPitchLoop() {
+            if (!isMicActive) return;
+            const buffer = new Float32Array(analyser.fftSize);
+            analyser.getFloatTimeDomainData(buffer);
+            const freq = autoCorrelate(buffer, audioCtx.sampleRate);
+
+            if (freq !== -1 && freq >= 65 && freq <= 500) {
+                const noteNum = 12 * (Math.log(freq / 440) / Math.log(2));
+                const midi = Math.round(noteNum) + 69;
+                const noteName = NOTE_STRINGS[midi % 12];
+                const idealFreq = 440 * Math.pow(2, (midi - 69) / 12);
+                const cents = Math.floor(1200 * Math.log(freq / idealFreq) / Math.log(2));
+                updateTunerUI(noteName, freq, cents, Math.abs(cents) <= 5);
+            }
+            rafId = requestAnimationFrame(detectPitchLoop);
+        }
+
+        function updateTunerUI(noteName, freq, cents, isPerfect) {
+            const clamped = Math.max(-50, Math.min(50, cents));
+            const angle = (clamped / 50) * 65; // degrés
+            document.getElementById('tuner-needle').style.transform = `rotate(${angle}deg)`;
+            document.getElementById('detected-note').textContent = noteName;
+            document.getElementById('detected-note-fr').textContent = NOTE_FR_MAP[noteName] || noteName;
+            document.getElementById('detected-freq').textContent = `${freq.toFixed(1)} Hz`;
+            document.getElementById('detected-cents').textContent = `${cents > 0 ? '+' : ''}${cents} cents`;
+
+            const fb = document.getElementById('tuner-feedback');
+            const noteEl = document.getElementById('detected-note');
+            if (isPerfect) {
+                fb.textContent = '✓ PARFAIT !';
+                fb.className = 'text-mint-600 font-extrabold';
+                noteEl.className = 'text-6xl font-black text-mint-500 tracking-tight transition-colors';
+            } else if (cents < 0) {
+                fb.textContent = 'Trop bas (Tends)';
+                fb.className = 'text-orange-500 font-bold';
+                noteEl.className = 'text-6xl font-black text-slate-900 tracking-tight transition-colors';
+            } else {
+                fb.textContent = 'Trop haut (Détends)';
+                fb.className = 'text-red-500 font-bold';
+                noteEl.className = 'text-6xl font-black text-slate-900 tracking-tight transition-colors';
+            }
+        }
+
+        // ============================================================
+        // 6. DIAGRAMMES D'ACCORDS SVG & BIBLIOTHÈQUE (ONGLET 3)
+        // ============================================================
+        function buildChordSVG(chordKey) {
+            const chord = CHORDS[chordKey];
+            if (!chord) return '';
+            const w = 180, h = 190;
+            const padX = 28, padY = 30;
+            const gridW = w - padX * 2;
+            const gridH = h - padY - 18;
+            const stringStep = gridW / 5;
+            const fretStep = gridH / 4;
+
+            let svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto select-none">`;
+
+            // Sillet de tête (épais)
+            svg += `<line x1="${padX}" y1="${padY}" x2="${padX + gridW}" y2="${padY}" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>`;
+
+            // Frettes horizontales
+            for (let i = 1; i <= 4; i++) {
+                const y = padY + i * fretStep;
+                svg += `<line x1="${padX}" y1="${y}" x2="${padX + gridW}" y2="${y}" stroke="#cbd5e1" stroke-width="2"/>`;
+            }
+
+            // Cordes verticales
+            for (let i = 0; i < 6; i++) {
+                const x = padX + i * stringStep;
+                const strokeW = 2.6 - i * 0.25;
+                svg += `<line x1="${x}" y1="${padY}" x2="${x}" y2="${padY + gridH}" stroke="#64748b" stroke-width="${strokeW}"/>`;
+            }
+
+            // Symboles X / O et points des doigts
+            chord.frets.forEach((fret, sIdx) => {
+                const x = padX + sIdx * stringStep;
+                if (fret === -1) {
+                    svg += `<text x="${x}" y="${padY - 10}" text-anchor="middle" font-size="13" font-weight="800" fill="#ef4444">×</text>`;
+                } else if (fret === 0) {
+                    svg += `<circle cx="${x}" cy="${padY - 13}" r="5" fill="none" stroke="#10b981" stroke-width="2"/>`;
+                } else {
+                    const y = padY + (fret - 0.5) * fretStep;
+                    const finger = chord.fingers[sIdx];
+                    const color = FINGER_COLORS[finger] || '#0f172a';
+                    svg += `<circle cx="${x}" cy="${y}" r="10.5" fill="${color}"/>`;
+                    svg += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${finger}</text>`;
+                }
+            });
+
+            svg += `</svg>`;
+            return svg;
+        }
+
+        // Illustration SVG stylisée de la main gauche avec doigts colorés dynamiquement
+        function buildHandSVG(chordKey) {
+            const chord = CHORDS[chordKey];
+            if (!chord) return '';
+            const activeFingers = new Set(chord.fingers.filter(f => f > 0));
+
+            const getColor = (f) => activeFingers.has(f) ? FINGER_COLORS[f] : '#e2e8f0';
+            const getTextColor = (f) => activeFingers.has(f) ? '#ffffff' : '#64748b';
+            const getOpacity = (f) => activeFingers.has(f) ? '1' : '0.6';
+
+            return `
+            <svg viewBox="0 0 180 190" class="w-full h-auto select-none">
+                <!-- Poignet & Paume -->
+                <path d="M 55 182 L 55 135 Q 48 110 62 98 L 122 98 Q 138 110 132 135 L 132 182 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                <!-- Pouce (P) - toujours gris -->
+                <g>
+                    <rect x="24" y="108" width="24" height="52" rx="12" transform="rotate(-32 36 134)" fill="${FINGER_COLORS['P']}" opacity="0.85"/>
+                    <circle cx="31" cy="119" r="9" fill="#475569"/>
+                    <text x="31" y="123" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">P</text>
+                </g>
+                <!-- Index (1) -->
+                <g opacity="${getOpacity(1)}">
+                    <rect x="54" y="34" width="20" height="72" rx="10" fill="${getColor(1)}"/>
+                    <circle cx="64" cy="46" r="8.5" fill="rgba(0,0,0,0.18)"/>
+                    <text x="64" y="50" text-anchor="middle" font-size="10" font-weight="800" fill="${getTextColor(1)}">1</text>
+                </g>
+                <!-- Majeur (2) -->
+                <g opacity="${getOpacity(2)}">
+                    <rect x="78" y="18" width="20" height="86" rx="10" fill="${getColor(2)}"/>
+                    <circle cx="88" cy="30" r="8.5" fill="rgba(0,0,0,0.18)"/>
+                    <text x="88" y="34" text-anchor="middle" font-size="10" font-weight="800" fill="${getTextColor(2)}">2</text>
+                </g>
+                <!-- Annulaire (3) -->
+                <g opacity="${getOpacity(3)}">
+                    <rect x="102" y="28" width="20" height="78" rx="10" fill="${getColor(3)}"/>
+                    <circle cx="112" cy="40" r="8.5" fill="rgba(0,0,0,0.18)"/>
+                    <text x="112" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="${getTextColor(3)}">3</text>
+                </g>
+                <!-- Auriculaire (4) -->
+                <g opacity="${getOpacity(4)}">
+                    <rect x="125" y="48" width="18" height="62" rx="9" fill="${getColor(4)}"/>
+                    <circle cx="134" cy="60" r="8" fill="rgba(0,0,0,0.18)"/>
+                    <text x="134" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="${getTextColor(4)}">4</text>
+                </g>
+            </svg>`;
+        }
+
+        function selectChord(key, autoPlay = true) {
+            currentChordKey = key;
+            const c = CHORDS[key];
+            document.getElementById('active-chord-name').textContent = c.name;
+            document.getElementById('active-chord-fr').textContent = c.fr;
+            document.getElementById('active-chord-desc').textContent = c.desc;
+            document.getElementById('active-chord-diagram').innerHTML = buildChordSVG(key);
+            const handEl = document.getElementById('active-hand-diagram');
+            if (handEl) handEl.innerHTML = buildHandSVG(key);
+
+            const list = document.getElementById('active-chord-fingers-list');
+            list.innerHTML = c.tips.map(t => `<li class="flex items-start gap-2"><span class="w-2 h-2 rounded-full bg-coral-500 mt-1.5 shrink-0"></span><span>${t}</span></li>`).join('');
+
+            // Mettre à jour les pills
+            document.querySelectorAll('#chord-pills button').forEach(btn => {
+                if (btn.textContent.startsWith(key + ' ')) {
+                    btn.className = 'px-4 py-2 rounded-2xl text-sm font-bold transition-all border bg-slate-900 text-white border-slate-900 shadow-md';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-2xl text-sm font-bold transition-all border bg-white text-slate-700 border-slate-200 hover:border-coral-400';
+                }
+            });
+
+            if (autoPlay) strumChord(key);
+        }
+
+        function playCurrentChord() {
+            strumChord(currentChordKey);
+        }
+
+        function renderChordLibrary() {
+            const pills = document.getElementById('chord-pills');
+            if (!pills) return;
+            pills.innerHTML = '';
+            Object.keys(CHORDS).forEach(key => {
+                const c = CHORDS[key];
+                const btn = document.createElement('button');
+                btn.onclick = () => selectChord(key, true);
+                btn.className = 'px-4 py-2 rounded-2xl text-sm font-bold transition-all border bg-white text-slate-700 border-slate-200 hover:border-coral-400';
+                btn.textContent = `${c.name} (${c.fr})`;
+                pills.appendChild(btn);
+            });
+            selectChord(currentChordKey, false);
+        }
+
+        function setSongCategory(cat) {
+            currentSongCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = 'cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-slate-600 border border-slate-200 hover:border-coral-400';
+            });
+            const activeBtn = document.getElementById('cat-' + cat);
+            if (activeBtn) {
+                activeBtn.className = 'cat-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-sm';
+            }
+            renderSongsList();
+        }
+
+        function renderSongsList() {
+            const container = document.getElementById('song-selector');
+            container.innerHTML = '';
+            const filtered = currentSongCategory === 'all' ? SONGS : SONGS.filter(s => s.category === currentSongCategory);
+            filtered.forEach(song => {
+                const active = song.id === currentSong.id;
+                const isRock = song.category === 'rock' || song.category === 'riffs';
+                const card = document.createElement('button');
+                card.onclick = () => selectSong(song.id);
+                card.className = `p-4 rounded-2xl border text-left transition-all ${active ? 'bg-coral-50 border-coral-500 shadow-sm' : 'bg-white border-slate-200 hover:border-coral-300'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${active ? 'bg-coral-500 text-white' : (isRock ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600')}">${song.level}</span>
+                        <span class="text-[11px] font-mono text-slate-400">${song.bpm} BPM</span>
+                    </div>
+                    <div class="font-bold text-slate-900 text-sm">${song.title}</div>
+                    ${song.artist ? `<div class="text-[11px] font-semibold text-coral-500 mt-0.5">${song.artist}</div>` : ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function setPlayerViewMode(mode, shouldSave = true) {
+            playerViewMode = mode;
+            document.querySelectorAll('.view-mode-btn').forEach(btn => {
+                btn.className = 'view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+            });
+            const activeBtn = document.getElementById('view-' + mode);
+            if (activeBtn) {
+                activeBtn.className = 'view-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-coral-500 text-white shadow-sm';
+            }
+
+            const chordsTl = document.getElementById('chords-timeline-wrapper');
+            const chordsCards = document.getElementById('chords-cards-wrapper');
+            const tabWrap = document.getElementById('tablature-wrapper');
+
+            if (mode === 'chords') {
+                chordsTl.classList.remove('hidden');
+                chordsCards.classList.remove('hidden');
+                tabWrap.classList.add('hidden');
+            } else if (mode === 'tab') {
+                chordsTl.classList.add('hidden');
+                chordsCards.classList.add('hidden');
+                tabWrap.classList.remove('hidden');
+            } else {
+                chordsTl.classList.remove('hidden');
+                chordsCards.classList.remove('hidden');
+                tabWrap.classList.remove('hidden');
+            }
+
+            if (shouldSave) saveProgress();
+            updateTabHighlight();
+        }
+
+        function renderTablature() {
+            const track = document.getElementById('tab-track');
+            if (!track) return;
+            const steps = getSongTabSteps(currentSong);
+            track.innerHTML = '';
+
+            // Les 6 lignes horizontales en arrière-plan
+            const linesBg = document.createElement('div');
+            linesBg.className = 'absolute left-0 right-0 top-0 bottom-0 flex flex-col justify-between py-3 pointer-events-none';
+            const thicknesses = ['h-[1px]', 'h-[1px]', 'h-[1.5px]', 'h-[2px]', 'h-[2px]', 'h-[2.5px]'];
+            for (let s = 0; s < 6; s++) {
+                const row = document.createElement('div');
+                row.className = 'h-6 flex items-center';
+                row.innerHTML = `<div class="w-full ${thicknesses[s]} bg-slate-700/80"></div>`;
+                linesBg.appendChild(row);
+            }
+            track.appendChild(linesBg);
+
+            // Colonnes de notes alignées sur la ligne de temps
+            steps.forEach((notes, idx) => {
+                const col = document.createElement('div');
+                col.id = `tab-col-${idx}`;
+                const isMeasureStart = idx % 4 === 0;
+                col.className = `relative z-10 shrink-0 w-12 flex flex-col justify-between ${isMeasureStart ? 'border-l border-slate-700/80' : ''}`;
+
+                for (let s = 0; s < 6; s++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'h-6 flex items-center justify-center';
+                    const hit = notes.find(n => n.s === s);
+                    if (hit) {
+                        const badge = document.createElement('span');
+                        badge.className = `tab-note-badge inline-flex items-center justify-center w-6 h-5 rounded-md text-xs font-mono font-black transition-all bg-slate-800 text-slate-100 border border-slate-600`;
+                        badge.textContent = hit.f;
+                        cell.appendChild(badge);
+                    }
+                    col.appendChild(cell);
+                }
+                track.appendChild(col);
+            });
+        }
+
+        function updateTabHighlight() {
+            const steps = getSongTabSteps(currentSong);
+            if (!steps.length) return;
+            const safeIdx = tabStepIndex % steps.length;
+            const viewport = document.getElementById('tab-scroll-viewport');
+
+            steps.forEach((_, idx) => {
+                const col = document.getElementById(`tab-col-${idx}`);
+                if (!col) return;
+                const badges = col.querySelectorAll('.tab-note-badge');
+                if (idx === safeIdx) {
+                    badges.forEach(b => {
+                        b.className = 'tab-note-badge inline-flex items-center justify-center w-7 h-6 rounded-md text-xs font-mono font-black transition-all bg-coral-500 text-white border border-white scale-110 shadow-[0_0_12px_rgba(255,107,74,0.85)]';
+                    });
+                    if (viewport && playerViewMode !== 'chords') {
+                        const targetLeft = col.offsetLeft - 80;
+                        viewport.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+                    }
+                } else {
+                    badges.forEach(b => {
+                        b.className = 'tab-note-badge inline-flex items-center justify-center w-6 h-5 rounded-md text-xs font-mono font-black transition-all bg-slate-800 text-slate-100 border border-slate-600';
+                    });
+                }
+            });
+
+            const badge = document.getElementById('tab-active-note-badge');
+            if (badge) {
+                const stringNames = ['e', 'B', 'G', 'D', 'A', 'E'];
+                const activeNotes = steps[safeIdx];
+                if (activeNotes && activeNotes.length > 0) {
+                    badge.textContent = activeNotes.map(n => `${stringNames[n.s]}:${n.f}`).join('  ');
+                } else {
+                    badge.textContent = 'Silence';
+                }
+            }
+        }
+
+        function selectSong(id) {
+            if (isSongPlaying) togglePlaySong();
+            currentSong = SONGS.find(s => s.id === id) || SONGS[0];
+            chordIndex = 0;
+            beatIndex = 0;
+            tabStepIndex = 0;
+            saveProgress();
+            renderSongsList();
+            document.getElementById('song-active-title').textContent = currentSong.artist ? `${currentSong.title} - ${currentSong.artist}` : currentSong.title;
+            renderSongTimeline();
+            renderTablature();
+            updateSongDisplay();
+            updateTabHighlight();
+        }
+
+        function renderSongTimeline() {
+            const tl = document.getElementById('song-timeline-container');
+            tl.innerHTML = '';
+            currentSong.chords.forEach((ch, idx) => {
+                const el = document.createElement('div');
+                el.id = `tl-chord-${idx}`;
+                el.className = `shrink-0 w-24 h-16 rounded-xl flex flex-col items-center justify-center font-extrabold border-2 transition-all ${idx === chordIndex ? 'bg-coral-500 border-white text-white scale-105 shadow-lg' : 'bg-slate-700/80 border-slate-600 text-slate-300'}`;
+                el.innerHTML = `<span class="text-xl">${ch}</span><span class="text-[10px] font-semibold opacity-75">Mesure ${idx + 1}</span>`;
+                tl.appendChild(el);
+            });
+        }
+
+        function updateSongDisplay() {
+            const curKey = currentSong.chords[chordIndex];
+            const nextKey = currentSong.chords[(chordIndex + 1) % currentSong.chords.length];
+            const cur = CHORDS[curKey];
+            const next = CHORDS[nextKey];
+
+            document.getElementById('player-current-chord').textContent = cur.name;
+            document.getElementById('player-current-fr').textContent = cur.fr;
+            document.getElementById('player-current-diagram').innerHTML = buildChordSVG(curKey);
+
+            document.getElementById('player-next-chord').textContent = next.name;
+            document.getElementById('player-next-fr').textContent = next.fr;
+            document.getElementById('player-next-diagram').innerHTML = buildChordSVG(nextKey);
+
+            // Mise en surbrillance + scroll fluide
+            currentSong.chords.forEach((_, idx) => {
+                const el = document.getElementById(`tl-chord-${idx}`);
+                if (!el) return;
+                if (idx === chordIndex) {
+                    el.className = 'shrink-0 w-24 h-16 rounded-xl flex flex-col items-center justify-center font-extrabold border-2 transition-all bg-coral-500 border-white text-white scale-105 shadow-lg';
+                    el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+                } else {
+                    el.className = 'shrink-0 w-24 h-16 rounded-xl flex flex-col items-center justify-center font-extrabold border-2 transition-all bg-slate-700/80 border-slate-600 text-slate-300';
+                }
+            });
+
+            // Points de temps (1-2-3-4)
+            const dots = document.querySelectorAll('#beat-dots span');
+            dots.forEach((d, i) => {
+                if (i === beatIndex) {
+                    d.className = 'w-3.5 h-3.5 rounded-full bg-coral-500 scale-110 transition-all';
+                } else {
+                    d.className = 'w-3 h-3 rounded-full bg-slate-200 transition-all';
+                }
+            });
+        }
+
+        function setTempo(mode) {
+            tempoMode = mode;
+            document.querySelectorAll('.tempo-btn').forEach(b => {
+                b.className = 'tempo-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100';
+            });
+            document.getElementById('tempo-' + mode).className = 'tempo-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-coral-500 text-white shadow-sm';
+            if (isSongPlaying) {
+                togglePlaySong();
+                togglePlaySong();
+            }
+        }
+
+        function getCurrentBeatMs() {
+            let mult = 1;
+            if (tempoMode === 'slow') mult = 0.72;
+            if (tempoMode === 'fast') mult = 1.25;
+            return (60 / (currentSong.bpm * mult)) * 1000;
+        }
+
+        function togglePlaySong() {
+            const btnText = document.getElementById('play-song-text');
+            if (isSongPlaying) {
+                isSongPlaying = false;
+                clearInterval(songTimer);
+                btnText.textContent = 'Jouer';
+                return;
+            }
+            ensureAudioCtx();
+            isSongPlaying = true;
+            btnText.textContent = 'Pause';
+            tickSong();
+            songTimer = setInterval(tickSong, getCurrentBeatMs());
+        }
+
+        function tickSong() {
+            const playSound = document.getElementById('song-sound-toggle').checked;
+            const steps = getSongTabSteps(currentSong);
+            updateSongDisplay();
+            updateTabHighlight();
+
+            if (playSound) {
+                playMetronomeClick(beatIndex === 0);
+                if (playerViewMode === 'tab') {
+                    const activeNotes = steps[tabStepIndex % steps.length] || [];
+                    activeNotes.forEach(n => {
+                        playNylonNote(fretToFreq(n.s, n.f), 0, 0.9, 0.22);
+                    });
+                } else if (beatIndex === 0) {
+                    strumChord(currentSong.chords[chordIndex], 1.8);
+                }
+            }
+
+            tabStepIndex = (tabStepIndex + 1) % steps.length;
+            beatIndex++;
+            if (beatIndex >= 4) {
+                beatIndex = 0;
+                chordIndex = (chordIndex + 1) % currentSong.chords.length;
+            }
+        }
+
+        function resetSong() {
+            if (isSongPlaying) togglePlaySong();
+            chordIndex = 0;
+            beatIndex = 0;
+            tabStepIndex = 0;
+            updateSongDisplay();
+            updateTabHighlight();
+        }
+
+        // ============================================================
+        // INITIALISATION
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProgress();
+            renderPath();
+            renderTunerStrings();
+            renderChordLibrary();
+            renderSongsList();
+            document.getElementById('song-active-title').textContent = currentSong.artist ? `${currentSong.title} - ${currentSong.artist}` : currentSong.title;
+            renderSongTimeline();
+            renderTablature();
+            setPlayerViewMode(playerViewMode, false);
+            updateSongDisplay();
+            updateTabHighlight();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
